@@ -1,0 +1,35 @@
+{
+    "name": "cartrade/anpr",
+    "description": "Indian number plate reader (ANPR) for PHP: detects and reads vehicle plates in photos with two small ONNX models, fully on your server.",
+    "type": "library",
+    "keywords": ["anpr", "alpr", "number plate", "license plate", "ocr", "onnx", "india"],
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2",
+        "ext-ffi": "*",
+        "ext-gd": "*",
+        "ankane/onnxruntime": "^0.3.9"
+    },
+    "suggest": {
+        "ext-exif": "Rotates phone photos by their EXIF orientation before reading"
+    },
+    "autoload": {
+        "psr-4": {
+            "Anpr\\": "src/"
+        },
+        "files": [
+            "src/functions.php"
+        ]
+    },
+    "bin": [
+        "bin/anpr"
+    ],
+    "scripts": {
+        "post-install-cmd": "OnnxRuntime\\Vendor::check",
+        "post-update-cmd": "OnnxRuntime\\Vendor::check",
+        "test": "php tests/smoke.php"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

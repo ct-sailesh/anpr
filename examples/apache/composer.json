@@ -1,0 +1,13 @@
+{
+    "name": "example/anpr-api",
+    "description": "Number plate API for Apache + PHP, using cartrade/anpr",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "cartrade/anpr": "^1.0"
+    },
+    "scripts": {
+        "post-install-cmd": "OnnxRuntime\\Vendor::check",
+        "post-update-cmd": "OnnxRuntime\\Vendor::check"
+    }
+}

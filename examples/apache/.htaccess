@@ -1,0 +1,21 @@
+Options -Indexes
+DirectoryIndex api.php
+
+# Never serve Composer files or the vendor folder (models, library code)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(vendor|composer\.(json|lock))(/|$) - [F,L]
+</IfModule>
+
+# Settings read by api.php (uncomment to change):
+# CPU threads per request, also accept {"url": "https://..."}, and which site may call the API
+# SetEnv ANPR_THREADS 2
+# SetEnv ANPR_ALLOW_URLS 1
+# SetEnv ANPR_CORS_ORIGIN https://your-site.com
+
+# Photo uploads up to 15 MB (mod_php only; with PHP-FPM set these in php.ini or .user.ini)
+<IfModule mod_php.c>
+    php_value upload_max_filesize 15M
+    php_value post_max_size 16M
+    php_value memory_limit 512M
+</IfModule>

@@ -1,0 +1,10 @@
+* text=auto eol=lf
+# Left out of the package Composer downloads (keeps installs small)
+/tests/images export-ignore
+/Dockerfile export-ignore
+/.dockerignore export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+
+*.onnx binary
+*.jpg binary

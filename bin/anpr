@@ -1,0 +1,64 @@
+#!/usr/bin/env php
+<?php
+
+// Command-line tool for the ANPR package.
+//
+//   vendor/bin/anpr check              download ONNX Runtime if missing + check this server can run the models
+//   vendor/bin/anpr read car.jpg ...   read plates from image files (prints the JSON response)
+
+declare(strict_types=1);
+
+$autoload = $GLOBALS['_composer_autoload_path'] ?? null; // set by Composer 2.2+ for vendor/bin proxies
+foreach ([$autoload, __DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $file) {
+    if ($file && is_file($file)) {
+        require $file;
+        break;
+    }
+}
+if (!class_exists(Anpr\Anpr::class)) {
+    fwrite(STDERR, "Run `composer install` first.\n");
+    exit(1);
+}
+
+$command = $argv[1] ?? 'help';
+
+if ($command === 'check') {
+    $ok = true;
+    $line = function (bool $pass, string $text) use (&$ok) {
+        echo ($pass ? '✔ ' : '✘ ') . $text . "\n";
+        $ok = $ok && $pass;
+    };
+    $line(PHP_VERSION_ID >= 80200, 'PHP ' . PHP_VERSION . ' (needs 8.2+)');
+    $line(extension_loaded('ffi'), 'FFI extension loaded');
+    $ffi = (string) ini_get('ffi.enable');
+    $line(in_array(strtolower($ffi), ['1', 'on', 'true'], true),
+        "ffi.enable = \"$ffi\" (must be \"true\" in php.ini, or web requests can't use FFI; \"preload\" only works on the command line)");
+    $line(extension_loaded('gd'), 'GD extension loaded' . (extension_loaded('gd') ? ' (' . implode(', ', array_keys(array_filter(gd_info(), fn ($v) => $v === true))) . ')' : ''));
+    echo (extension_loaded('exif') ? '✔' : '•') . " EXIF extension " . (extension_loaded('exif') ? 'loaded' : 'missing (optional: rotates phone photos correctly)') . "\n";
+    if (extension_loaded('ffi')) {
+        OnnxRuntime\Vendor::check(); // downloads the ONNX Runtime shared library into the package if missing
+        try {
+            $t = hrtime(true);
+            Anpr\Anpr::reader();
+            $line(true, sprintf('Models load and run (%.0f ms)', (hrtime(true) - $t) / 1e6));
+        } catch (Throwable $e) {
+            $line(false, 'Models failed to load: ' . $e->getMessage());
+        }
+    }
+    echo $ok ? "\nReady.\n" : "\nFix the ✘ items above.\n";
+    exit($ok ? 0 : 1);
+}
+
+if ($command === 'read' && count($argv) > 2) {
+    foreach (array_slice($argv, 2) as $path) {
+        if (!is_file($path)) {
+            fwrite(STDERR, "Not a file: $path\n");
+            continue;
+        }
+        echo $path, "\n", json_encode(Anpr\Anpr::read(file_get_contents($path)), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), "\n";
+    }
+    exit(0);
+}
+
+echo "Usage:\n  vendor/bin/anpr check            set up and check this server\n  vendor/bin/anpr read <image>...  read plates from image files\n";
+exit($command === 'help' ? 0 : 1);
